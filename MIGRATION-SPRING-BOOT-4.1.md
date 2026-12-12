@@ -45,13 +45,21 @@ codebase is 31 files with no `javax.*`), but the staged path keeps failures attr
 
 ---
 
-## Phase 0 — Baseline and tooling
+## Phase 0 — Baseline and tooling ✅ DONE
 
-- [ ] `git checkout -b migrate/spring-boot-4.1`
-- [ ] `chmod +x mvnw`; upgrade wrapper to Maven 3.9.x (`mvn wrapper:wrapper -Dmaven=3.9.x`)
-- [ ] Record baseline: `./mvnw clean install` green; run `./mvnw -Pnt spring-boot:run`;
-      smoke each endpoint group from README (student, record, semester, subject), including
-      the >20-credits rejection (expect HTTP 400)
+- [x] `git checkout -b migrate/spring-boot-4.1`
+- [x] `chmod +x mvnw`; wrapper upgraded to Maven **3.9.9** (wrapper 3.3.4, only-script)
+- [x] Baseline recorded (see below)
+
+**Baseline results (JDK 11, Maven 3.9.9, Boot 2.4.3):**
+- `./mvnw clean install` → BUILD SUCCESS, **6/6 tests green** (StudentControllerTest 4,
+  StudentRepositoryTest 1, SchoolappApplicationTests 1)
+- App boots on **Tomcat 9.0.43, port 8989** — servlet stack confirmed at runtime (finding 3;
+  jar bundles both tomcat-embed and netty, Tomcat wins)
+- Smoke: `GET /school/student/all|/1`, `/school/subject/all`, `/school/semester/all`,
+  `/school/record/all` → 200 with seeded data; `POST /school/student` → 201; 4 records for
+  student 1/semester 1 (18 credits) → 200 with `totalCredits` updated to 18; 5th record
+  (23 credits) → **400** (credit cap rule works)
 
 **Done when:** branch exists, baseline build and endpoint smoke pass on 2.4.3, results noted.
 
