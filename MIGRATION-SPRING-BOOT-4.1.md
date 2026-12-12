@@ -1,5 +1,9 @@
 # Migration Plan: Spring Boot 2.4.3 → 4.1.3
 
+Official guide: <https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide>
+(retrieved 2026-12-12; its "Before You Start" step — upgrade to latest 3.5.x first — is exactly
+the staged path below).
+
 ## Version reality (verified against GitHub releases, repo1.maven.org, and the 4.1.3 POMs)
 
 | Artifact | Status |
@@ -42,6 +46,13 @@ codebase is 31 files with no `javax.*`), but the staged path keeps failures attr
    4.4.1 (latest 4.5.2), Dockerfile on EOL `adoptopenjdk/openjdk11` with `EXPOSE 8080`
    while the app listens on **8989**, buildspec on `corretto11`.
 8. `spring-restdocs-mockmvc` is on the test classpath but unused and servlet-based — drop.
+9. **`@MockBean` is used twice in `StudentControllerTest`** — removed in Boot 4.0 (deprecated
+   since 3.4), replaced by Spring Framework's `@MockitoBean`.
+10. **4 model files use `org.springframework.lang.NonNull`** (`Student`, `Semester`, `Subject`,
+    `Record`) — deprecated in favor of JSpecify (`org.jspecify`, 1.0.1, managed by the 4.1.3
+    BOM).
+11. No `spring.jackson.*` properties, no custom `ObjectMapper`/`HttpMessageConverters`, no
+    actuator → most Jackson-3/HttpMessageConverters/probes migration items are no-ops here.
 
 ---
 
@@ -74,9 +85,15 @@ codebase is 31 files with no `javax.*`), but the staged path keeps failures attr
 
 ### Code
 - [ ] No javax changes needed. `org.springframework.lang.NonNull` in models is deprecated in
-      Spring 6.1+ (JSpecify preferred) but compiles — leave for Phase 2 unless noisy.
+      Spring 6.1+ but still compiles in 3.5 — migrate to JSpecify in Phase 2.
 - [ ] `config/Config.java`: `ConnectionFactoryInitializer`/`ResourceDatabasePopulator` exist in
       Spring Data R2DBC 3.x — verify against compile errors only.
+- [ ] Tests keep `@MockBean` (deprecated since 3.4 but functional in 3.5); swap to
+      `@MockitoBean` in Phase 2.
+
+### Tooling (optional, per official guide)
+- [ ] Temporarily add `spring-boot-properties-migrator` (runtime scope) to catch renamed/
+      removed properties at startup; remove it once the cleanup below is verified.
 
 ### Resources
 - [ ] `application.properties`: delete `spring.datasource.hikari.*`; keep `server.port=8989`,
@@ -97,13 +114,28 @@ endpoint still responds, credit-cap rule still returns 400.
 ## Phase 2 — Jump to Spring Boot 4.1.3
 
 - [ ] Parent `3.5.16` → `4.1.3` (plain Maven Central, no extra repositories needed)
-- [ ] Jackson 3: annotation imports survive as-is. If any `ObjectMapper` work is added later,
-      use `tools.jackson.*` (databind moved); do not reintroduce `com.fasterxml.jackson.databind`
+- [ ] **Tests: `@MockBean` → `@MockitoBean`** (removed in 4.0). In `StudentControllerTest`:
+      change import to `org.springframework.test.context.bean.override.mockito.MockitoBean`
+      and annotate both service fields. `@WebFluxTest`/`WebTestClient`/BDDMockito unchanged.
+- [ ] **Nullability: `org.springframework.lang.NonNull` → `org.jspecify.annotations.NonNull`**
+      in `Student`, `Semester`, `Subject`, `Record` (jspecify 1.0.1 is managed by the BOM; add
+      an explicit `org.jspecify:jspecify` dependency if it isn't pulled transitively)
+- [ ] Jackson 3: **no code changes expected** — the app only uses `@JsonInclude`, and
+      `jackson-annotations` keeps `com.fasterxml.jackson.annotation` in Jackson 3. No
+      `spring.jackson.*` properties, no custom `ObjectMapper`/converters. If any `ObjectMapper`
+      work is added later, use `tools.jackson.*` (databind moved); do not reintroduce
+      `com.fasterxml.jackson.databind`
+- [ ] Starters: `spring-boot-starter-webflux` and `spring-boot-starter-data-r2dbc` keep their
+      names in 4.x. The `web` → `webmvc` rename only matters if you add webmvc (you won't —
+      data-rest is gone). Optional per guide: swap `spring-boot-starter-test` for the
+      per-technology test starters (`spring-boot-starter-webflux-test`,
+      `spring-boot-starter-data-r2dbc-test`), which bring starter-test transitively
 - [ ] Spring Framework 7 / Spring Data 2026.0: resolve deprecations and API breaks the compiler
-      surfaces — expected areas: `org.springframework.lang.*` nullability annotations,
-      `DatabaseClient` usage in `StudentServiceImpl`/`RecordServiceImpl`,
+      surfaces — expected areas: `DatabaseClient` usage in `StudentServiceImpl`/`RecordServiceImpl`,
       `ConnectionFactoryInitializer` in `Config.java`
-- [ ] Starter renames only matter if you add starters: `webmvc`/`jackson` replace `web`/`json`
+- [ ] Fallback if the modular classpath bites: `spring-boot-starter-classic` (+
+      `spring-boot-starter-test-classic`) restores the old all-in-one classpath as an
+      intermediate state (official guide's two-step strategy) — remove once clean
 - [ ] Clover: bump to 4.5.2 and verify it instruments Java 17 bytecode; if it fails, drop the
       `clover` profile and the coverage gate rather than blocking the migration
 
@@ -143,7 +175,9 @@ requests.
 4. Pre-existing latent issue, out of scope but worth a ticket: `@Transactional` on reactive
    (`Mono`/`Flux`) service methods is a no-op without a reactive transaction wiring — R2DBC
    writes are currently not transactional.
-5. `mvnw` permission bit and the wrapper upgrade are prerequisites for CI, not optional.
+5. Removed in 4.0 but not used here (verified): actuator probes default-on, Undertow, embedded
+   launch scripts, `@SpringBootTest` MockMvc/WebClient/TestRestTemplate beans, Spock, Spring
+   Session MongoDB/Hazelcast.
 6. If you later retarget to **4.2.0**, re-check the same Phase 2 items; the 4.1 → 4.2 delta is
    typically minor (new features, deprecations), so treat it as a patch-level exercise after
    this migration lands.
