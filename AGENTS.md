@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Reactive School API: a Spring Boot WebFlux + Spring Data R2DBC app (Java 11) managing students, semesters, subjects, and enrollment records. Persisted to embedded H2.
+Reactive School API: a Spring Boot 4.1 WebFlux + Spring Data R2DBC app (Java 17) managing students, semesters, subjects, and enrollment records. Persisted to embedded H2.
 
 ## Commands
 

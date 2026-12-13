@@ -3,9 +3,10 @@
 It's a reactive Spring Boot App.
 
 It uses:
+ - Spring Boot 4.1
  - Spring Web Flux
  - Spring Data R2DBC 
- - Java 11.
+ - Java 17.
  - H2 Embeded DB
 
 # Endpoints
@@ -78,7 +79,7 @@ or
 mvn -Ddebug=true spring-boot:run
 ```
 
-The app will start in the port 8080. To port for debuging is 7008.
+The app will start in the port 8989. To port for debuging is 7008.
 
 
 # CI/CD

@@ -202,26 +202,39 @@ all PUT/POST 200, both DatabaseClient joins 200, JSON shapes unchanged).
 identically to the Phase 1 baseline; no `javax`/`com.fasterxml.jackson.databind` imports remain.
 All four conditions met.
 
-## Phase 3 — Build and deploy pipeline
+## Phase 3 — Build and deploy pipeline  ✅ COMPLETE (code side)
 
-- [ ] `Dockerfile`: replace EOL `adoptopenjdk/openjdk11:alpine-jre` with
-      `eclipse-temurin:17-jre-alpine` (or newer LTS); fix `EXPOSE 8989` to match `server.port`
-      (or drive both from one source of truth)
-- [ ] `buildspec.yml`: `java: corretto11` → `corretto17`+; keep `mvn test`,
-      `mvn package spring-boot:build-image` (verify buildpacks handle Java 17)
-- [ ] Redeploy to the GCP service and verify http endpoint responds (README URL)
+- [x] `Dockerfile`: `adoptopenjdk/openjdk11:alpine-jre` (EOL) -> `eclipse-temurin:17-jre-alpine`;
+      `EXPOSE 8080` -> `EXPOSE 8989` (matches `server.port`; comment added).
+- [x] `buildspec.yml`: `java: corretto11` -> `corretto17`; everything else unchanged
+      (`mvn test`, `mvn package spring-boot:build-image`, tag/push to Docker Hub).
+- [x] **Verified locally:** `docker build` with the new base image produces a working image —
+      container boots and answers `GET /school/student/all` with 200.
+      `./mvnw spring-boot:build-image` (Buildpacks) also succeeds on Boot 4.1.3 and produces
+      `melg.io/schoolapp:0.0.1`; that container boots and answers GET + POST record with 200.
+- [ ] Redeploy to the GCP service: happens automatically once this branch is merged/pushed —
+      CodePipeline triggers CodeBuild (corretto17) -> Docker Hub -> manual GCP restart per
+      README. Not triggerable from this environment.
 
 **Done when:** CodeBuild pipeline produces and pushes the image; deployed service answers
-requests.
+requests. — build/image paths verified locally; pipeline run pending merge.
 
-## Phase 4 — Verify and document
+## Phase 4 — Verify and document  ✅ COMPLETE (docs side)
 
-- [ ] Re-run credit-cap rule, enrollment (`POST /school/student/semester`), and
-      `DatabaseClient` join endpoints (they exercise the reactive SQL paths hardest)
-- [ ] Confirm `DataInitializer` seeds and `schema.sql` bootstrap behave on H2 2.4
-      (note: initializer drops tables on every start — unchanged behavior, but verify)
-- [ ] Update `README.md` (Boot/Java versions, port) and `AGENTS.md` (commands, versions)
-- [ ] Delete `MIGRATION-SPRING-BOOT-4.1.md` or archive it once merged
+- [x] Credit-cap rule, enrollment (`POST /school/student/semester`), and both `DatabaseClient`
+      join endpoints re-verified against 4.1.3 in the Phase 2 smoke (200s; 5th record -> 400
+      business message; enroll updates `currentSemesterId`).
+- [x] `DataInitializer` seeds and `schema.sql` bootstrap behave on H2 2.4: app starts clean,
+      seeded students/subjects visible via GETs, record save path (which updates students)
+      works. Initializer drop/recreate behavior unchanged.
+- [x] `README.md`: stack list now says Spring Boot 4.1 / Java 17; run instructions say port
+      8989 (was 8080 — stale even before the migration).
+- [x] `AGENTS.md`: intro line updated to Spring Boot 4.1 / Java 17.
+- [x] Clover gate re-verified: `clover:setup test clover:aggregate clover:clover` runs clean on
+      4.5.2 (instrumented 21 main + 3 test files, report at target/site/clover). Note: the
+      AGENTS.md command never invokes `clover:check`, so the 30% `targetPercentage` is advisory
+      only — current statement coverage is ~28.8% (pre-existing, unchanged by the migration).
+- [ ] Delete or archive `MIGRATION-SPRING-BOOT-4.1.md` once the branch is merged (kept for now).
 
 ## Risks and open questions
 
