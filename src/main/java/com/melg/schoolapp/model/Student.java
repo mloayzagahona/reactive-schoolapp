@@ -31,8 +31,10 @@ public class Student extends Base  implements Persistable<Long> {
   @NonNull private String nationality;
   @NonNull private int totalCredits;
   
+  // LONG, not String: the column is an INTEGER FK to SEMESTERS. H2 1.4 coerced
+  // strings implicitly; H2 2.x (Boot 3.x+) rejects binding a String to INTEGER.
   @Column("current_semester_id")
-  private String currentSemesterId;
+  private Long currentSemesterId;
   
   @Getter(value = AccessLevel.NONE)
   @Setter(value = AccessLevel.NONE)

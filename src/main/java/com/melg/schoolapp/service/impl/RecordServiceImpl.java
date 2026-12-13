@@ -17,7 +17,6 @@ import com.melg.schoolapp.service.IRecordService;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
 import lombok.extern.slf4j.Slf4j;
-import reactor.core.Exceptions;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -62,21 +61,28 @@ public class RecordServiceImpl implements IRecordService {
         findCreditsPerSemesterPerStudent(record.getStudentId(), record.getSemesterId())
             .reduce(0, (x1, x2) -> x1 + x2);
 
+    // Fully reactive: no block() calls. WebFlux serves requests on Netty event-loop
+    // threads, where block() throws IllegalStateException (the servlet/Tomcat stack
+    // used to hide this by running requests on blocking worker threads).
     return subjectMono
         .zipWith(
             subTotalCreditsMono,
             (subject, subTotalCredits) -> {
               int totalCredits = subject.getCredits() + subTotalCredits;
               if (totalCredits > this.maximumCreditsPerStudent) {
-                throw Exceptions.propagate(new MaximumAllowedCreditsException());
+                return Mono.<Record>error(new MaximumAllowedCreditsException());
               }
-              return recordRepository.save(record).doOnSuccess(t -> {
-                Student stud = studentRepository.findById(record.getStudentId()).block();
-                stud.setTotalCredits(totalCredits);
-                studentRepository.save(stud).block();
-              });
+              return recordRepository
+                  .save(record)
+                  .flatMap(
+                      saved ->
+                          studentRepository
+                              .findById(record.getStudentId())
+                              .doOnNext(stud -> stud.setTotalCredits(totalCredits))
+                              .flatMap(studentRepository::save)
+                              .thenReturn(saved));
             })
-        .block();
+        .flatMap(it -> it);
   }
 
   @Override

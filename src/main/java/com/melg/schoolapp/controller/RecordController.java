@@ -44,12 +44,16 @@ public class RecordController {
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_JSON_VALUE)
   public Mono<Record> saveRecord(@RequestBody Record record) throws MaximumAllowedCreditsException {
-    return recordService.addRecord(record).onErrorMap(ex -> new MaximumAllowedCreditsException());
+    // No blanket onErrorMap here: it used to convert every failure into a 400 "Maximum
+    // Allowed Credits Per Student", masking real errors. MaximumAllowedCreditsException
+    // is handled by @ExceptionHandler below; anything else surfaces with its own status.
+    return recordService.addRecord(record);
   }
 
+  // No `consumes` here: GET carries no request body, and WebFlux answers a
+  // Content-Type-less GET against a `consumes`-restricted mapping with 415.
   @GetMapping(
       value = "/{subjectId}/semester/{semesterId}/students",
-      consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_JSON_VALUE)
   public Flux<Student> findEnrolledStudentsPerSubjectPerSemester(
       @PathVariable("subjectId") Long subjectId, @PathVariable("semesterId") Long semesterId) {
