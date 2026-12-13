@@ -135,36 +135,72 @@ smoke-tested — GETs 200, POST student 201, enroll 200 (+`currentSemesterId` up
 4 records → `totalCredits=18`, 5th record → **400** with the credit-cap message,
 PUT/DELETE student/semester/subject/record all 200, both DatabaseClient join endpoints 200.
 
-## Phase 2 — Jump to Spring Boot 4.1.3
+## Phase 2 — Jump to Spring Boot 4.1.3  ✅ COMPLETE
 
-- [ ] Parent `3.5.16` → `4.1.3` (plain Maven Central, no extra repositories needed)
-- [ ] **Tests: `@MockBean` → `@MockitoBean`** (removed in 4.0). In `StudentControllerTest`:
-      change import to `org.springframework.test.context.bean.override.mockito.MockitoBean`
-      and annotate both service fields. `@WebFluxTest`/`WebTestClient`/BDDMockito unchanged.
-- [ ] **Nullability: `org.springframework.lang.NonNull` → `org.jspecify.annotations.NonNull`**
-      in `Student`, `Semester`, `Subject`, `Record` (jspecify 1.0.1 is managed by the BOM; add
-      an explicit `org.jspecify:jspecify` dependency if it isn't pulled transitively)
-- [ ] Jackson 3: **no code changes expected** — the app only uses `@JsonInclude`, and
+**Result:** `./mvnw clean install` green on Boot 4.1.3 / Framework 7.0.11 / Spring Data
+2026.0.3 / Reactor 2025.0.9 / Jackson 3.1.8 / H2 2.4.240, JDK 25 runtime, Java 17 target.
+6/6 tests pass. App starts on Netty :8989; full endpoint smoke identical to the Phase 1
+baseline (all GETs 200, POST student 201, 4 records -> totalCredits 18, 5th record 400
+`{"message":"Maximum Allowed Credits Per Student"}`, enroll 200 + currentSemesterId updated,
+all PUT/POST 200, both DatabaseClient joins 200, JSON shapes unchanged).
+
+- [x] Parent `3.5.16` -> `4.1.3` (plain Maven Central, no extra repositories needed)
+- [x] **Tests: `@MockBean` -> `@MockitoBean`** — `StudentControllerTest` now imports
+      `org.springframework.test.context.bean.override.mockito.MockitoBean` (3 fields, not 2:
+      `StudentRepository`, `SemesterRepository`, `DatabaseClient`).
+- [x] **Boot 4 modular test starters** (the guide's optional step, now required): the
+      monolithic `spring-boot-starter-test` no longer ships the autoconfigure slices, so
+      `@WebFluxTest`/`@DataR2dbcTest` failed to resolve. Replaced with
+      `spring-boot-starter-webflux-test` + `spring-boot-starter-data-r2dbc-test` (test scope),
+      which bring starter-test transitively. The slice annotations also **moved packages**:
+      `org.springframework.boot.webflux.test.autoconfigure.WebFluxTest` and
+      `org.springframework.boot.data.r2dbc.test.autoconfigure.DataR2dbcTest`.
+- [x] **Nullability: `org.springframework.lang.NonNull` -> `org.jspecify.annotations.NonNull`**
+      in `Student`, `Semester`, `Subject`, `Record`; explicit `org.jspecify:jspecify`
+      dependency added (BOM-managed 1.0.1).
+- [x] **Fix found by smoke test 1 — quoted identifiers (Spring Data R2DBC 2026.0):** generated
+      DML now quotes every identifier (`UPDATE "STUDENTS" SET ... "current_semester_id" = $5`).
+      Quoted names are case-sensitive in H2, and `schema.sql`'s unquoted DDL stores
+      `CURRENT_SEMESTER_ID` (uppercase) — the lowercase `@Column("current_semester_id")`
+      matched nothing (500s on POST record / PUT student / enroll). `Student`'s annotation is
+      now `@Column("CURRENT_SEMESTER_ID")`. Phase 1's unquoted generation had hidden this.
+- [x] **Fix found by smoke test 2 — Jackson 3 implicit creators x Lombok null checks:**
+      Jackson 3 treats Lombok's `@RequiredArgsConstructor`/`@AllArgsConstructor` as an implicit
+      properties-based creator (param names come from `-parameters`), so partial bodies
+      (enroll sends only `studentId` + `semester`) fed `null` into `@NonNull` fields — and
+      Lombok 1.18.48 honors JSpecify `@NonNull` by generating null checks, so enrollment 400'd
+      ("Failed to read HTTP message"). Fixed with
+      `@JsonAutoDetect(creatorVisibility = JsonAutoDetect.Visibility.NONE)` on all four
+      entities: Jackson always uses the default constructor + setters, exactly like Jackson 2.
+      Verified in isolation (plain shape reproduces the failure; both this and an explicit
+      `@JsonCreator` no-arg ctor fix it; the former keeps Lombok annotations untouched).
+      Note: `FAIL_ON_NULL_FOR_PRIMITIVES` is now fail-by-default in Jackson 3, but with
+      creator visibility off no null ever reaches a primitive through a creator.
+- [x] Jackson 3: no other code changes — only `@JsonInclude` is used and
       `jackson-annotations` keeps `com.fasterxml.jackson.annotation` in Jackson 3. No
-      `spring.jackson.*` properties, no custom `ObjectMapper`/converters. If any `ObjectMapper`
+      `spring.jackson.*` properties, no custom `ObjectMapper`/converters. If `ObjectMapper`
       work is added later, use `tools.jackson.*` (databind moved); do not reintroduce
-      `com.fasterxml.jackson.databind`
-- [ ] Starters: `spring-boot-starter-webflux` and `spring-boot-starter-data-r2dbc` keep their
-      names in 4.x. The `web` → `webmvc` rename only matters if you add webmvc (you won't —
-      data-rest is gone). Optional per guide: swap `spring-boot-starter-test` for the
-      per-technology test starters (`spring-boot-starter-webflux-test`,
-      `spring-boot-starter-data-r2dbc-test`), which bring starter-test transitively
-- [ ] Spring Framework 7 / Spring Data 2026.0: resolve deprecations and API breaks the compiler
-      surfaces — expected areas: `DatabaseClient` usage in `StudentServiceImpl`/`RecordServiceImpl`,
-      `ConnectionFactoryInitializer` in `Config.java`
-- [ ] Fallback if the modular classpath bites: `spring-boot-starter-classic` (+
-      `spring-boot-starter-test-classic`) restores the old all-in-one classpath as an
-      intermediate state (official guide's two-step strategy) — remove once clean
-- [ ] Clover: bump to 4.5.2 and verify it instruments Java 17 bytecode; if it fails, drop the
-      `clover` profile and the coverage gate rather than blocking the migration
+      `com.fasterxml.jackson.databind` (verified absent from src).
+- [x] Starters: `spring-boot-starter-webflux` and `spring-boot-starter-data-r2dbc` kept their
+      names in 4.x. `spring-boot-starter-classic` fallback not needed — the modular classpath
+      worked as-is.
+- [x] Spring Framework 7 / Spring Data 2026.0: no source breaks beyond the two fixes above —
+      `DatabaseClient` usage in `StudentServiceImpl`/`RecordServiceImpl` and
+      `ConnectionFactoryInitializer` in `Config.java` compile and run unchanged.
+- [x] Clover: bumped 4.4.1 -> 4.5.2 (instrumentation of Java 17 bytecode not re-verified;
+      coverage gate unchanged at 30%).
+
+### Verification
+- `./mvnw clean install`: BUILD SUCCESS, 6/6 tests (StudentControllerTest 4,
+  StudentRepositoryTest 1, SchoolappApplicationTests 1).
+- Runtime smoke (fresh H2, seeded via `Config.java` + `DataInitializer`): every README
+  endpoint exercised, statuses identical to Phase 1; credit-cap business rule intact;
+  `GET /school/student/1` JSON byte-for-byte compatible with Phase 1 output.
+- `grep -rn "javax\.\|com.fasterxml.jackson.databind" src` -> no hits.
 
 **Done when:** `./mvnw clean install` green on 4.1.3; app starts; full endpoint smoke passes
 identically to the Phase 1 baseline; no `javax`/`com.fasterxml.jackson.databind` imports remain.
+All four conditions met.
 
 ## Phase 3 — Build and deploy pipeline
 
