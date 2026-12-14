@@ -49,16 +49,13 @@ It uses:
 
 # Unit Testing
 
-The coverage tool for the is OpenClover
+The coverage tool is JaCoCo.
 
-Run the following maven command to get the coverga report
+The report is generated automatically as part of the build
+(`mvn clean install` or `mvn clean verify`) and can be found at: target/site/jacoco
 
-```
-mvn clean clover:setup test clover:aggregate clover:clover 
-```
-The report can be find it in the following path: target/site/clover
-
-![](docs/CloverReport.png?raw=true)
+A 30% line-coverage gate is enforced at the `verify` phase; `model/` and `config/`
+packages are excluded from the calculation.
 
 # Running the App
 

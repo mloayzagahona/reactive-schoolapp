@@ -188,7 +188,8 @@ all PUT/POST 200, both DatabaseClient joins 200, JSON shapes unchanged).
       `DatabaseClient` usage in `StudentServiceImpl`/`RecordServiceImpl` and
       `ConnectionFactoryInitializer` in `Config.java` compile and run unchanged.
 - [x] Clover: bumped 4.4.1 -> 4.5.2 (instrumentation of Java 17 bytecode not re-verified;
-      coverage gate unchanged at 30%).
+      coverage gate unchanged at 30%). *(Superseded post-migration: Clover removed, JaCoCo
+      0.8.16 in — see "Post-migration" below.)*
 
 ### Verification
 - `./mvnw clean install`: BUILD SUCCESS, 6/6 tests (StudentControllerTest 4,
@@ -234,6 +235,7 @@ requests. — build/image paths verified locally; pipeline run pending merge.
       4.5.2 (instrumented 21 main + 3 test files, report at target/site/clover). Note: the
       AGENTS.md command never invokes `clover:check`, so the 30% `targetPercentage` is advisory
       only — current statement coverage is ~28.8% (pre-existing, unchanged by the migration).
+      *(Superseded post-migration: Clover removed, JaCoCo in — see "Post-migration" below.)*
 - [x] Final audit (post phase-2/3 commits):
   - **Actuator renames: no-op** — no actuator dependency in the pom and no actuator keys in
     `application.properties`/`application.yml`; nothing renamed to chase.
@@ -255,7 +257,8 @@ requests. — build/image paths verified locally; pipeline run pending merge.
    compile.
 2. **H2 1.4 → 2.4** is stricter SQL; `schema.sql` must be validated against 2.4, and any
    H2-console/compat settings revisited.
-3. **Clover on Java 17** is unverified; have a removal fallback (Phase 2).
+3. ~~**Clover on Java 17** is unverified; have a removal fallback (Phase 2).~~ Resolved
+   post-migration: Clover removed entirely, replaced by JaCoCo 0.8.16 (see below).
 4. Pre-existing latent issue, out of scope but worth a ticket: `@Transactional` on reactive
    (`Mono`/`Flux`) service methods is a no-op without a reactive transaction wiring — R2DBC
    writes are currently not transactional.
@@ -265,3 +268,23 @@ requests. — build/image paths verified locally; pipeline run pending merge.
 6. If you later retarget to **4.2.0**, re-check the same Phase 2 items; the 4.1 → 4.2 delta is
    typically minor (new features, deprecations), so treat it as a patch-level exercise after
    this migration lands.
+
+## Post-migration: Clover -> JaCoCo
+
+After the Boot 4.1.3 migration landed, OpenClover was replaced with JaCoCo 0.8.16:
+
+- **pom.xml**: `clover-maven-plugin` (+ `clover-maven-plugin.version` property and the dormant
+  `clover` profile) removed; `jacoco-maven-plugin` 0.8.16 added (version not BOM-managed by
+  Boot 4.1.3, so pinned). Same exclusion scope as Clover had: `model/**` and `config/**`.
+  - `prepare-agent` + `report` (bound to `verify`) run on every build — no more separate
+    `clover:setup`/`instrument-test`/`aggregate` dance; the report lands at
+    `target/site/jacoco` from plain `./mvnw clean install`.
+  - `check` bound to `verify`: BUNDLE LINE COVEREDRATIO >= 0.30 — this makes the documented
+    30% target *enforced* (Clover's `check` was never wired into the default build). LINE
+    counter chosen because branch coverage is ~0% (4 branches total).
+- **Coverage**: LINE 33.5% (66/197), INSTRUCTION 32.1% (261/813) — passes the 30% gate with
+  ~3.5 points of headroom.
+- **Verified**: `./mvnw clean install` green with gate passing; `./mvnw -Pnt clean install`
+  (tests skipped) also green — `check` skips gracefully with no execution data.
+- **Docs**: AGENTS.md commands/notes and README "Unit Testing" section updated (stale
+  `docs/CloverReport.png` reference removed from README).

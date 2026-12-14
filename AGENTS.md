@@ -5,13 +5,13 @@ Reactive School API: a Spring Boot 4.1 WebFlux + Spring Data R2DBC app (Java 17)
 ## Commands
 
 ```bash
-./mvnw clean install                                        # build + test
+./mvnw clean install                                        # build + test; coverage report at target/site/jacoco
 ./mvnw -Pnt spring-boot:run                                 # run, skipping tests; app on :8989
-./mvnw clean clover:setup test clover:aggregate clover:clover  # coverage → target/site/clover
 ```
 
 - `-Pnt` skips tests; `-Pdebug` (or `-Ddebug=true`) enables remote debug on port 7008.
-- Clover coverage target is 30%; `model/` and `config/` are excluded from it.
+- JaCoCo coverage: 30% line-coverage gate enforced at `verify` (replaced OpenClover, whose
+  check was never wired into the build); `model/` and `config/` are excluded from it.
 - Tests run under the `test` profile (`src/test/resources/application.properties`). The test profile disables schema initialization, so repository tests need their own fixtures/mocks.
 
 ## Architecture
