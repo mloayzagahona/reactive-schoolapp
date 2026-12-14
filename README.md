@@ -3,7 +3,7 @@
 It's a reactive Spring Boot App.
 
 It uses:
- - Spring Boot 4.1
+ - Spring Boot 4.2
  - Spring Web Flux
  - Spring Data R2DBC 
  - Java 17.

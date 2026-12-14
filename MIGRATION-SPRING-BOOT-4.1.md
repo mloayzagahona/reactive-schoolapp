@@ -288,3 +288,33 @@ After the Boot 4.1.3 migration landed, OpenClover was replaced with JaCoCo 0.8.1
   (tests skipped) also green — `check` skips gracefully with no execution data.
 - **Docs**: AGENTS.md commands/notes and README "Unit Testing" section updated (stale
   `docs/CloverReport.png` reference removed from README).
+
+## Post-migration: 4.1.3 -> 4.2.0  ✅ COMPLETE (2026-12-14)
+
+Landed as a single-line change: parent `4.1.3` -> `4.2.0` in `pom.xml`. Everything else is
+BOM-managed; zero source edits were required.
+
+**What 4.2.0 brings** (verified against the 4.2.0 BOM and a clean-instance run):
+- Spring Framework **7.1.0** (from 7.0.11), Spring Data BOM **2026.1.0** (from 2026.0.3),
+  Reactor BOM **2026.0.0** (from 2025.0.9), H2 **2.5.252** (from 2.4.240), Logback **1.6.6**
+  (from 1.5.38), JUnit **6.1.3**, Mockito **5.24**. Kafka 4.4, Kotlin 2.4, OTel 1.68,
+  Prometheus client 1.10, GraphQL Java 26.1, json-path 3.0 and htmlunit 5.6 also move, but
+  none are used here (BOM-managed, so no pom edits).
+- `./mvnw clean install` green on the first try (6/6 tests; the JaCoCo 30% gate still passes).
+- Full 21-check smoke on a fresh instance: identical statuses and bodies to 4.1.3 — the
+  cap-400 body is still `{"message":"Maximum Allowed Credits Per Student"}`, enroll still
+  sets `currentSemesterId`, records 1-4 -> 200, 5th -> 400, all GET/POST/PUT/DELETE as before.
+- Startup-log audit: 0 deprecation/obsolete/no-longer notices. The only WARNs are the JDK 25
+  Netty native-access notices and Framework's advisory "Return value ... will be ignored
+  since @ResponseStatus 'reason' attribute is set" (RecordController's credit-cap handler,
+  which returns a Map while declaring `reason`). The latter predates 4.2 — it also fires on
+  Framework 7.0.11 — and is cosmetic: the Map body is still written. Left as-is for parity.
+- Release-notes item #52806 (reactive web servers no longer use forwarded headers on a cloud
+  platform) is a no-op here: no `Forwarded`/`RemoteAddress`/`X-Forward-*` usage in `src/`.
+
+**Gotcha that cost a debugging cycle:** a stale `java -jar` instance from the previous phase
+kept holding port 8989 (its earlier `kill` had missed), so two early smoke runs silently
+exercised the *old* jar while the new one sat unused. After a version bump, confirm the
+serving process is the new one before trusting results — e.g.
+`ps -o lstart= -p $(pgrep -f 'java -jar target/schoolapp.jar')` — and make sure the port is
+actually free when a "port already in use" appears.
