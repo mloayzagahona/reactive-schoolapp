@@ -224,6 +224,9 @@ Network Trash Folder
 Temporary Items
 .apdisk
 
+### CodeGraph ###
+.codegraph/
+
 ### Maven ###
 target/
 pom.xml.tag
