@@ -234,6 +234,17 @@ requests. — build/image paths verified locally; pipeline run pending merge.
       4.5.2 (instrumented 21 main + 3 test files, report at target/site/clover). Note: the
       AGENTS.md command never invokes `clover:check`, so the 30% `targetPercentage` is advisory
       only — current statement coverage is ~28.8% (pre-existing, unchanged by the migration).
+- [x] Final audit (post phase-2/3 commits):
+  - **Actuator renames: no-op** — no actuator dependency in the pom and no actuator keys in
+    `application.properties`/`application.yml`; nothing renamed to chase.
+  - **`StudentDTO`**: zero references anywhere (truly dead code). Its only Jackson import is
+    `com.fasterxml.jackson.annotation.JsonInclude`, a package Jackson 3 kept — compiles and
+    behaves as before; left in place (deletion is unrelated cleanup).
+  - **Startup log audit**: zero deprecation/obsolete/renamed-property warnings on Boot 4.1.3.
+    Only WARNs are JDK 25's Netty native-access notices (cosmetic, JDK-version-specific;
+    absent on the Java 17 target).
+  - **Final full smoke** on the phase-3/4 jar: 17/17 requests with expected statuses
+    (credit cap 400 on the 5th record, enroll 200, all CRUD/joins 200/201).
 - [ ] Delete or archive `MIGRATION-SPRING-BOOT-4.1.md` once the branch is merged (kept for now).
 
 ## Risks and open questions
