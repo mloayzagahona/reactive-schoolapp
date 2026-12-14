@@ -1,10 +1,5 @@
 package com.melg.schoolapp.service.impl;
 
-import java.util.function.BiFunction;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.r2dbc.core.DatabaseClient;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.melg.schoolapp.exception.MaximumAllowedCreditsException;
 import com.melg.schoolapp.model.Record;
 import com.melg.schoolapp.model.Semester;
@@ -16,7 +11,12 @@ import com.melg.schoolapp.repository.SubjectRepository;
 import com.melg.schoolapp.service.IRecordService;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
+import java.util.function.BiFunction;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -28,7 +28,7 @@ public class RecordServiceImpl implements IRecordService {
   private DatabaseClient databaseClient;
   private SubjectRepository subjectRepository;
   private StudentRepository studentRepository;
-  
+
   @Value("${student.credits.total.max:20}")
   private int maximumCreditsPerStudent;
 
@@ -74,13 +74,12 @@ public class RecordServiceImpl implements IRecordService {
               }
               return recordRepository
                   .save(record)
-                  .flatMap(
-                      saved ->
-                          studentRepository
-                              .findById(record.getStudentId())
-                              .doOnNext(stud -> stud.setTotalCredits(totalCredits))
-                              .flatMap(studentRepository::save)
-                              .thenReturn(saved));
+                  .flatMap(saved ->
+                      studentRepository
+                          .findById(record.getStudentId())
+                          .doOnNext(stud -> stud.setTotalCredits(totalCredits))
+                          .flatMap(studentRepository::save)
+                          .thenReturn(saved));
             })
         .flatMap(it -> it);
   }
@@ -91,14 +90,13 @@ public class RecordServiceImpl implements IRecordService {
     log.info("state=update, api=recordService");
     return recordRepository
         .findById(record.getRecordId())
-        .flatMap(
-            it -> {
-              it.setSemesterId(record.getSemesterId());
-              it.setStudentId(record.getStudentId());
-              it.setSubjectId(record.getSubjectId());
-              it.setGrade(record.getGrade());
-              return recordRepository.save(it);
-            })
+        .flatMap(it -> {
+          it.setSemesterId(record.getSemesterId());
+          it.setStudentId(record.getStudentId());
+          it.setSubjectId(record.getSubjectId());
+          it.setGrade(record.getGrade());
+          return recordRepository.save(it);
+        })
         .switchIfEmpty(recordRepository.save(record));
   }
 

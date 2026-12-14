@@ -1,8 +1,8 @@
 package com.melg.schoolapp.repository;
 
+import com.melg.schoolapp.model.Record;
 import org.springframework.data.r2dbc.repository.Query;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
-import com.melg.schoolapp.model.Record;
 import reactor.core.publisher.Mono;
 
 public interface RecordRepository extends ReactiveCrudRepository<Record, Long> {

@@ -1,16 +1,16 @@
 package com.melg.schoolapp;
 
-import java.util.List;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.stereotype.Component;
 import com.melg.schoolapp.model.Student;
 import com.melg.schoolapp.model.Subject;
 import com.melg.schoolapp.repository.StudentRepository;
 import com.melg.schoolapp.repository.SubjectRepository;
+import java.util.List;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
@@ -26,9 +26,10 @@ class DataInitializer implements ApplicationRunner {
     log.info("start data initialization...");
     this.students
         .saveAll(
-            List.of(new Student("Manuel", "Loayza", "Peru", 0),
-            		new Student("Bruce", "Rojas", "Peru", 0),
-            		new Student("Dylan", "Loayza", "USA", 0)))
+            List.of(
+                new Student("Manuel", "Loayza", "Peru", 0),
+                new Student("Bruce", "Rojas", "Peru", 0),
+                new Student("Dylan", "Loayza", "USA", 0)))
         .thenMany(this.students.findAll())
         .subscribe(
             data -> log.info("post:" + data),

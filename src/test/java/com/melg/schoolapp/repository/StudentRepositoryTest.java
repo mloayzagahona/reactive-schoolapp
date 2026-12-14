@@ -1,6 +1,8 @@
 package com.melg.schoolapp.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.melg.schoolapp.model.Student;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,7 +13,6 @@ import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.data.r2dbc.dialect.H2Dialect;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import com.melg.schoolapp.model.Student;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
@@ -51,11 +52,10 @@ public class StudentRepositoryTest {
 
     findByLastName
         .as(StepVerifier::create)
-        .assertNext(
-            actual -> {
-              assertThat(actual.getFirstName()).isEqualTo("first");
-              assertThat(actual.getLastName()).isEqualTo("last");
-            })
+        .assertNext(actual -> {
+          assertThat(actual.getFirstName()).isEqualTo("first");
+          assertThat(actual.getLastName()).isEqualTo("last");
+        })
         .verifyComplete();
   }
 }

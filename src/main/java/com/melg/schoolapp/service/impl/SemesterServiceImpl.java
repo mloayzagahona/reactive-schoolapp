@@ -1,11 +1,11 @@
 package com.melg.schoolapp.service.impl;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.melg.schoolapp.model.Semester;
 import com.melg.schoolapp.repository.SemesterRepository;
 import com.melg.schoolapp.service.ISemesterService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -38,13 +38,12 @@ public class SemesterServiceImpl implements ISemesterService {
     log.info("state=update, api=semesterService");
     return semesterRepository
         .findById(semester.getSemesterId())
-        .flatMap(
-            it -> {
-              it.setName(semester.getName());
-              it.setPeriod(semester.getPeriod());
-              it.setYear(semester.getYear());
-              return semesterRepository.save(it);
-            })
+        .flatMap(it -> {
+          it.setName(semester.getName());
+          it.setPeriod(semester.getPeriod());
+          it.setYear(semester.getYear());
+          return semesterRepository.save(it);
+        })
         .switchIfEmpty(semesterRepository.save(semester));
   }
 }

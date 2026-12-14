@@ -1,5 +1,11 @@
 package com.melg.schoolapp.controller;
 
+import com.melg.schoolapp.exception.MaximumAllowedCreditsException;
+import com.melg.schoolapp.model.Record;
+import com.melg.schoolapp.model.Semester;
+import com.melg.schoolapp.model.Student;
+import com.melg.schoolapp.model.Subject;
+import com.melg.schoolapp.service.IRecordService;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -14,12 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import com.melg.schoolapp.exception.MaximumAllowedCreditsException;
-import com.melg.schoolapp.model.Record;
-import com.melg.schoolapp.model.Semester;
-import com.melg.schoolapp.model.Student;
-import com.melg.schoolapp.model.Subject;
-import com.melg.schoolapp.service.IRecordService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 

@@ -1,5 +1,7 @@
 package com.melg.schoolapp.controller;
 
+import com.melg.schoolapp.model.Semester;
+import com.melg.schoolapp.service.ISemesterService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -7,8 +9,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.melg.schoolapp.model.Semester;
-import com.melg.schoolapp.service.ISemesterService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -44,5 +44,4 @@ public class SemesterController {
     }
     return semesterService.updateSemester(semester);
   }
-
 }

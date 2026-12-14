@@ -1,11 +1,11 @@
 package com.melg.schoolapp.service.impl;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import com.melg.schoolapp.model.Subject;
 import com.melg.schoolapp.repository.SubjectRepository;
 import com.melg.schoolapp.service.ISubjectService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -14,9 +14,11 @@ import reactor.core.publisher.Mono;
 public class SubjectServiceImpl implements ISubjectService {
 
   private SubjectRepository subjectRepository;
+
   public SubjectServiceImpl(SubjectRepository subjectRepository) {
     this.subjectRepository = subjectRepository;
   }
+
   @Override
   public Flux<Subject> fetchAllSubjects() {
     return subjectRepository.findAll();
@@ -35,14 +37,12 @@ public class SubjectServiceImpl implements ISubjectService {
     log.info("state=update, api=subjectService");
     return subjectRepository
         .findById(subject.getSubjectId())
-        .flatMap(
-            it -> {
-              it.setCode(subject.getCode());
-              it.setCredits(subject.getCredits());
-              it.setName(subject.getName());
-              return subjectRepository.save(it);
-            })  
+        .flatMap(it -> {
+          it.setCode(subject.getCode());
+          it.setCredits(subject.getCredits());
+          it.setName(subject.getName());
+          return subjectRepository.save(it);
+        })
         .switchIfEmpty(subjectRepository.save(subject));
   }
-
 }

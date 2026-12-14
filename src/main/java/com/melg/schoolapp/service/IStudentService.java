@@ -17,5 +17,4 @@ public interface IStudentService {
   Mono<Void> enrollStudentToSemester(Student student);
 
   Flux<RecordDTO> findSubjectsPerStudentPerSemester(Long studentId, Long semesterId);
-
 }

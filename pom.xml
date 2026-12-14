@@ -223,6 +223,20 @@
 			</plugin>
 			<!-- end::asciidoc[] -->
 
+			<!-- Spotless: google-java-format (Google Java Style, 2-space indent).
+			     Run `mvn spotless:apply` to format; `mvn spotless:check` to verify. -->
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>3.12.0</version>
+				<configuration>
+					<java>
+						<googleJavaFormat>
+							<style>GOOGLE</style>
+						</googleJavaFormat>
+					</java>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 

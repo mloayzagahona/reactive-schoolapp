@@ -1,11 +1,5 @@
 package com.melg.schoolapp.model;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.Transient;
-import org.springframework.data.domain.Persistable;
-import org.springframework.data.relational.core.mapping.Column;
-import org.springframework.data.relational.core.mapping.Table;
-import org.jspecify.annotations.NonNull;
 import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
@@ -17,6 +11,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.jspecify.annotations.NonNull;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
 
 @Data
 @RequiredArgsConstructor
@@ -31,13 +31,13 @@ import lombok.Setter;
 // @NonNull-annotated fields and blow up in Lombok's generated null checks.
 // creatorVisibility=NONE keeps Jackson 2 semantics: default ctor + setters only.
 @JsonAutoDetect(creatorVisibility = JsonAutoDetect.Visibility.NONE)
-public class Student extends Base  implements Persistable<Long> {
+public class Student extends Base implements Persistable<Long> {
   @Id private Long studentId;
   @NonNull private String firstName;
   @NonNull private String lastName;
   @NonNull private String nationality;
   @NonNull private int totalCredits;
-  
+
   // LONG, not String: the column is an INTEGER FK to SEMESTERS. H2 1.4 coerced
   // strings implicitly; H2 2.x (Boot 3.x+) rejects binding a String to INTEGER.
   // Uppercase: Spring Data R2DBC 2026.0 (Boot 4) quotes identifiers in generated
@@ -45,7 +45,7 @@ public class Student extends Base  implements Persistable<Long> {
   // unquoted DDL identifiers as uppercase.
   @Column("CURRENT_SEMESTER_ID")
   private Long currentSemesterId;
-  
+
   @Getter(value = AccessLevel.NONE)
   @Setter(value = AccessLevel.NONE)
   @Transient
@@ -58,21 +58,20 @@ public class Student extends Base  implements Persistable<Long> {
   public void setSemester(Semester semester) {
     this.semester = semester;
   }
-  
-  //Student(Long, String, String, String, null, Semester)
-  
-  @Transient
-  private boolean newStudent;
+
+  // Student(Long, String, String, String, null, Semester)
+
+  @Transient private boolean newStudent;
 
   @Override
   @Transient
   public boolean isNew() {
-      return this.newStudent || studentId == null;
+    return this.newStudent || studentId == null;
   }
 
   public Student setAsNew() {
-      this.newStudent = true;
-      return this;
+    this.newStudent = true;
+    return this;
   }
 
   @Override
